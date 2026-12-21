@@ -1,0 +1,141 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Strategic Bidding Under Uncertainty: Hybrid GSP Ad Auction Simulator</title>
+<meta name="claude:search" content="Interactive portfolio site for a bachelor's thesis on game theory in ad auctions. Explore how signal noise and Quality Score opacity drive bid shading and the winner's curse in a hybrid generalized second-price auction, with charts and three preset cases.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.35.2/plotly.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#F7F4F1;--card:#FBF9F7;--fg:#333333;--mut:#6f6a64;--line:#999999;--hair:#d9d4ce;--base:#a39b92;--opt:#2b2b2b;--acc:#E76A28;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1b19;--card:#242220;--fg:#ebe7e2;--mut:#a29c94;--line:#6b6660;--hair:#37332f;--base:#8d857c;--opt:#ebe7e2;--acc:#ef8450;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1b19;--card:#242220;--fg:#ebe7e2;--mut:#a29c94;--line:#6b6660;--hair:#37332f;--base:#8d857c;--opt:#ebe7e2;--acc:#ef8450;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*,*:before,*:after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.55 "Times New Roman",Times,serif}
+main{max-width:1040px;margin:0 auto;padding:20px 22px 60px}
+header{position:relative;padding:72px 0 22px;margin-bottom:6px}
+header:before{content:"";position:absolute;top:40px;right:-22px;width:46%;height:1px;background:var(--line)}
+header:after{content:"";position:absolute;top:-20px;right:13%;width:1px;height:150px;background:var(--line)}
+.meta{font-size:14px;line-height:1.3;color:var(--fg);margin:0 0 42px}
+h1{font-size:clamp(27px,4vw,36px);font-weight:700;line-height:1.2;margin:0 0 12px;max-width:720px}
+h2{font-size:26px;font-weight:700;margin:46px 0 12px}
+h3{font-size:18px;font-weight:700;margin:0 0 4px}
+.sub{color:var(--mut);max-width:760px;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--hair);border-radius:14px;padding:14px 16px}
+.card.kpi{background:transparent;border:0;border-top:1px solid var(--line);padding:10px 0 6px}
+.kpi b{display:block;font-size:30px;font-weight:400;margin:2px 0}.kpi small{color:var(--mut);font-size:14px}.kpi small:first-child{display:block;font-size:20px;font-weight:700;color:var(--fg);margin-bottom:2px}.kpi .d{font-size:14px;color:var(--acc)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 10px}
+button{font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg);padding:7px 13px;cursor:pointer}
+button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.ctl label{font-size:16px;display:block}.ctl input{width:100%;accent-color:var(--fg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:14px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+.cap{font-size:15px;font-style:italic;color:var(--mut);margin:4px 2px 0}.chart{width:100%;height:340px}
+.find{display:grid;gap:10px}.find .card{background:transparent;border:0;border-top:1px solid var(--line);padding:10px 0 6px}
+.find .card b{font-weight:700}
+.foot{font-size:15px;color:var(--mut);margin-top:34px;border-top:1px solid var(--line);padding-top:14px}
+.callout{border-left:3px solid var(--acc)}
+.eq{text-align:center;font-size:21px;margin:10px 0;overflow-x:auto;white-space:nowrap}.eq i{font-style:italic}
+.fr{display:inline-block;vertical-align:middle;text-align:center;margin:0 2px}.fr>span{display:block;padding:0 4px}.fr>span+span{border-top:1px solid currentColor}
+.rt{white-space:nowrap}.ov{border-top:1px solid currentColor;padding:0 2px}
+.step{display:grid;grid-template-columns:40px 1fr;gap:6px;padding:14px 0;border-top:1px solid var(--hair)}.step .n{font-size:24px;color:var(--mut)}
+.step p{margin:0 0 4px}.big{border:1px solid var(--line);padding:10px 8px;margin:14px 0;background:var(--card)}
+pre{margin:0;overflow:auto;max-height:380px;padding:14px 16px;background:var(--card);border:1px solid var(--hair);font:13px/1.5 "Courier New",Courier,monospace;color:var(--fg)}
+</style></head><body><main>
+<header><h1>Strategic Bidding Under Uncertainty: Hybrid GSP Ad Auction Simulator</h1>
+<p class="sub">An interactive implementation of my game-theory thesis on how market signal noise (σ²) and Google Ads Quality Score opacity (τ²) drive bid shading and the winner's curse. The hybrid second-price model combines Milgrom &amp; Weber (1982), Edelman–Ostrovsky–Schwarz (2007) and Lahaie et al. (2007) with a Quality Score risk premium.</p></header>
+<div class="presets" id="presets"></div>
+<div class="kpis" id="kpis"></div>
+<p class="cap">Naïve bidding versus hybrid-GSP shading under the information level of the selected case; € per 1,000 impressions.</p>
+
+<h2>The mathematical model</h2>
+<p class="sub">The updated model keeps the Edelman–Ostrovsky–Schwarz (EOS) second-price structure and adds a common value with noisy signals, a winner's curse discount and a Quality Score correction. Notation follows the thesis: <i>λ</i> is the signal weight, <i>σ²</i> the signal noise variance and <i>τ²</i> the Quality Score noise variance.</p>
+<div class="card big"><div class="eq"><i>b</i><sub><i>i</i></sub><sup>**</sup> = <i>v</i><sub><i>i</i></sub> + <i>λ x</i><sub><i>i</i></sub> + (1 − <i>λ</i>) <i>μ</i><sub><i>θ</i></sub> − <i>λ</i> <span class="rt">√<span class="ov"><i>σ</i><sub><i>θ</i></sub><sup>2</sup> + <i>σ</i><sup>2</sup></span></span> Φ<sup>−1</sup><span style="font-size:1.3em">(</span><span class="fr"><span><i>N</i></span><span><i>N</i> + 1</span></span><span style="font-size:1.3em">)</span> − <span class="fr"><span><i>b</i><sub><i>i</i>+1</sub> <i>w</i><sub><i>i</i>+1</sub> <i>τ</i><sup>2</sup></span><span><i>q̄</i><sub><i>i</i></sub><sup>3</sup></span></span></div>
+<p class="cap" style="text-align:center">naïve estimate (Milgrom &amp; Weber) · winner's curse discount (Milgrom &amp; Weber; Wilson) · Quality Score correction (Lahaie et al.)</p></div>
+<h3>How the formula is derived</h3>
+<div class="step"><span class="n">1</span><div><p><b>Baseline (EOS).</b> Slot <i>i</i> has click-through rate <i>α</i><sub><i>i</i></sub>; the advertiser in position <i>i</i> pays the next bid per click, and the local envy-free condition rules out profitable position swaps. All values are common knowledge, so no winner's curse can arise.</p><div class="eq"><i>p</i><sub>(<i>i</i>)</sub> = <i>b</i><sub>(<i>i</i>+1)</sub>,&nbsp; <i>α</i><sub><i>i</i></sub>(<i>s</i><sub><i>i</i></sub> − <i>p</i><sub>(<i>i</i>)</sub>) ≥ <i>α</i><sub><i>i</i>−1</sub>(<i>s</i><sub><i>i</i></sub> − <i>p</i><sub>(<i>i</i>−1)</sub>)</div></div></div>
+<div class="step"><span class="n">2</span><div><p><b>Common value and private signals.</b> The per-click value is common but unknown. Each bidder sees a noisy signal (Wilson 1977; Milgrom &amp; Weber 1982) and values the click at <i>v</i><sub><i>i</i></sub> + <i>θ</i>.</p><div class="eq"><i>θ</i> ~ N(<i>μ</i><sub><i>θ</i></sub>, <i>σ</i><sub><i>θ</i></sub><sup>2</sup>),&nbsp; <i>x</i><sub><i>i</i></sub> = <i>θ</i> + <i>ε</i><sub><i>i</i></sub>,&nbsp; <i>ε</i><sub><i>i</i></sub> ~ N(0, <i>σ</i><sup>2</sup>)</div></div></div>
+<div class="step"><span class="n">3</span><div><p><b>Naïve estimate.</b> Bayesian updating gives a precision-weighted average of the signal and the prior mean. A noisier signal lowers <i>λ</i> and pulls the estimate toward the prior.</p><div class="eq"><i>λ</i> = <span class="fr"><span><i>σ</i><sub><i>θ</i></sub><sup>2</sup></span><span><i>σ</i><sub><i>θ</i></sub><sup>2</sup> + <i>σ</i><sup>2</sup></span></span>,&nbsp; E[<i>θ</i> | <i>x</i><sub><i>i</i></sub>] = <i>λ x</i><sub><i>i</i></sub> + (1 − <i>λ</i>) <i>μ</i><sub><i>θ</i></sub></div></div></div>
+<div class="step"><span class="n">4</span><div><p><b>Winner's curse.</b> Winning means holding the highest signal, which is evidence of a large positive noise draw. Conditioning on winning therefore lowers the expected common value (Milgrom &amp; Weber, Theorem 6: <i>b</i>*(<i>x</i>) = <i>v</i>(<i>x</i>, <i>x</i>)).</p><div class="eq">E[<i>θ</i> | <i>x</i><sub><i>i</i></sub>, win] = E[<i>θ</i> | <i>x</i><sub><i>i</i></sub>] − <i>λ</i> E[<i>ε</i><sub>(<i>N</i>)</sub>] &lt; E[<i>θ</i> | <i>x</i><sub><i>i</i></sub>]</div></div></div>
+<div class="step"><span class="n">5</span><div><p><b>Order-statistic approximation.</b> The expected maximum of <i>N</i> draws is approximated with the normal quantile (Krishna 2009), giving the discount <i>δ</i> = <i>λ</i> √(<i>σ</i><sub><i>θ</i></sub><sup>2</sup> + <i>σ</i><sup>2</sup>) Φ<sup>−1</sup>(<i>N</i>/(<i>N</i>+1)).</p><div class="eq">E[<i>ε</i><sub>(<i>N</i>)</sub>] ≈ <span class="rt">√<span class="ov"><i>σ</i><sub><i>θ</i></sub><sup>2</sup> + <i>σ</i><sup>2</sup></span></span> Φ<sup>−1</sup>(<i>N</i>/(<i>N</i>+1))</div></div></div>
+<div class="step"><span class="n">6</span><div><p><b>Quality Score risk premium.</b> Google ranks by bid × quality, and the price per click divides the competitor's score by the advertiser's own, unobserved quality <i>q</i> = <i>q̄</i> + <i>η</i>, with <i>η</i> of variance <i>τ</i><sup>2</sup>. A second-order Taylor expansion of 1/<i>q</i> gives the expected cost mark-up.</p><div class="eq">E[1/<i>q</i>] ≈ <span class="fr"><span>1</span><span><i>q̄</i></span></span> + <span class="fr"><span><i>τ</i><sup>2</sup></span><span><i>q̄</i><sup>3</sup></span></span>,&nbsp; premium = <i>s</i><sub>−<i>i</i></sub> <i>τ</i><sup>2</sup> / <i>q̄</i><sup>3</sup></div></div></div>
+<div class="step"><span class="n">7</span><div><p><b>Combine.</b> Subtracting the discount and the premium from the naïve value estimate <i>v</i><sub><i>i</i></sub> + E[<i>θ</i> | <i>x</i><sub><i>i</i></sub>] gives <i>b</i><sub><i>i</i></sub><sup>**</sup> above, with <i>s</i><sub>−<i>i</i></sub> = <i>b</i><sub><i>i</i>+1</sub><i>w</i><sub><i>i</i>+1</sub> the competitor composite score. <b>Check (Case 2):</b> <i>λ</i> = 2/3, <i>δ</i> = (2/3)(√6)(0.6745) = 1.101 €, premium = 5 × 0.1 / 1 = 0.500 €.</p></div></div>
+<h2>Explore the shading formula</h2>
+<div class="card ctl">
+<label>Bidders N: <b id="vN">3</b><input type="range" id="N" min="2" max="10" step="1" value="3"></label>
+<label>Signal noise σ²: <b id="vS">2</b><input type="range" id="S" min="0" max="12" step="0.5" value="2"></label>
+<label>Quality Score opacity τ²: <b id="vT">0.1</b><input type="range" id="T" min="0" max="1" step="0.05" value="0.1"></label>
+</div>
+<p class="cap">Sliders update Chart 1 live using the closed-form equations (prior variance 4, competitor score 5 €, q̄ = 1). KPIs and Charts 2–4 use the precomputed engine runs of the selected preset.</p>
+
+<h2>Charts</h2>
+<div class="grid">
+<div><div class="card"><div id="c1" class="chart"></div></div><p class="cap">What to look for: total shading rises with opacity, while the mix flips from winner's curse to Quality Score premium.</p></div>
+<div><div class="card"><div id="c2" class="chart"></div></div><p class="cap">What to look for: shading shifts surplus to advertisers; adding disclosure (removing noise) is what cuts deadweight loss.</p></div>
+<div><div class="card"><div id="c3" class="chart"></div></div><p class="cap">What to look for: a lower signal weight λ flattens bids toward the prior; the best-response curve sits near naïve bids.</p></div>
+<div><div class="card callout" id="c4"></div><p class="cap">What to look for: collective shading raises surplus, but one bidder gains by deviating, so it is not a Nash equilibrium in simulation.</p></div>
+</div>
+<div class="card" style="margin-top:14px" id="stress"></div>
+
+<h2>Key findings &amp; business implications</h2>
+<div class="find">
+<div class="card"><b>H1 · Shading rises with asymmetry.</b> Total shading grows 138.8% (1.349 € → 3.221 € per click) from full information (Case 1) to the black box (Case 3).</div>
+<div class="card"><b>H2 · Platform opacity dominates when information is scarce.</b> In Case 3 the Quality Score premium (2.500 €) is 78% of total shading versus 0.721 € for the winner's curse, so platform transparency matters more than extra market research for new entrants.</div>
+<div class="card"><b>H3 · The winner's curse is structural.</b> With σ² = 0 the thesis specification still yields a 1.349 € discount, because the prior variance enters the discount scale.</div>
+</div>
+</main>
+<script>
+const D={"1": {"se": 0.0, "sq": 0.0, "w": 1.0, "delta": 1.3489795003921634, "prem": 0.0, "base": {"platform_rpm": 269.699940466723, "advertiser_surplus": 63.62852940859595, "welfare": 333.32846987531894, "first_best_welfare": 333.32846987531894, "allocation_efficiency_pct": 100.0, "fill_rate_pct": 100.0, "deadweight_loss_pct": 0.0, "winners_curse_rate_pct": 0.0, "mean_overpayment": 0.0, "avg_price_per_click": 8.989998015557433}, "sh": {"platform_rpm": 229.26248748711464, "advertiser_surplus": 104.06513119167063, "welfare": 333.3276186787853, "first_best_welfare": 333.32846987531894, "allocation_efficiency_pct": 99.99249999999999, "fill_rate_pct": 100.0, "deadweight_loss_pct": 0.00025536268593029376, "winners_curse_rate_pct": 0.0025, "mean_overpayment": 0.0007238224550752944, "avg_price_per_click": 7.642082916237155}, "opt": {"platform_rpm": 229.26248748711464, "advertiser_surplus": 104.06513119167063, "welfare": 333.3276186787853, "first_best_welfare": 333.32846987531894, "allocation_efficiency_pct": 99.99249999999999, "fill_rate_pct": 100.0, "deadweight_loss_pct": 0.00025536268593029376, "winners_curse_rate_pct": 0.0025, "mean_overpayment": 0.0007238224550752944, "avg_price_per_click": 7.642082916237155}, "dstar": 0.0, "eqlam": 0.0006182851962769923, "gain": 3.230083398017949, "xs": [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0], "naive": [8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0], "cf": [6.651020499607837, 7.651020499607837, 8.651020499607837, 9.651020499607837, 10.651020499607837, 11.651020499607837, 12.651020499607837, 13.651020499607837, 14.651020499607837, 15.651020499607837, 16.651020499607835], "br": [7.995589196894378, 8.995589196893908, 9.995589196894192, 10.995589196894192, 11.995589196894192, 12.995589196894361, 13.995589196894361, 14.995589196894361, 15.995589196894361, 16.995589196894095, 17.995589196894095], "naive_bids": [12.0, 9.0, 7.0], "eq_bids": [10.651020499607837, 7.651020499607837, 5.651020499607837]}, "2": {"se": 2.0, "sq": 0.1, "w": 0.6666666666666666, "delta": 1.1014371498117934, "prem": 0.5, "base": {"platform_rpm": 226.51646716062402, "advertiser_surplus": 83.84859241137605, "welfare": 310.36505957200006, "first_best_welfare": 333.32846987531894, "allocation_efficiency_pct": 60.5075, "fill_rate_pct": 100.0, "deadweight_loss_pct": 6.889123605885905, "winners_curse_rate_pct": 10.6975, "mean_overpayment": 2.383897156901797, "avg_price_per_click": 7.550548905354134}, "sh": {"platform_rpm": 188.76475567217247, "advertiser_surplus": 125.30599817667425, "welfare": 314.0707538488467, "first_best_welfare": 333.32846987531894, "allocation_efficiency_pct": 63.934999999999995, "fill_rate_pct": 100.0, "deadweight_loss_pct": 5.777399102355563, "winners_curse_rate_pct": 1.145, "mean_overpayment": 0.1626705674225566, "avg_price_per_click": 6.292158522405749}, "opt": {"platform_rpm": 229.26248748711464, "advertiser_surplus": 104.06513119167063, "welfare": 333.3276186787853, "first_best_welfare": 333.32846987531894, "allocation_efficiency_pct": 99.99249999999999, "fill_rate_pct": 100.0, "deadweight_loss_pct": 0.00025536268593029376, "winners_curse_rate_pct": 0.0025, "mean_overpayment": 0.0007238224550752944, "avg_price_per_click": 7.642082916237155}, "dstar": 1.0, "eqlam": 0.05295473026865938, "gain": 2.7467293402874415, "xs": [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0], "naive": [9.333333333333334, 10.0, 10.666666666666668, 11.333333333333334, 12.0, 12.666666666666666, 13.333333333333334, 14.0, 14.666666666666666, 15.333333333333334, 16.0], "cf": [7.73189618352154, 8.398562850188206, 9.065229516854874, 9.73189618352154, 10.398562850188206, 11.065229516854872, 11.73189618352154, 12.398562850188206, 13.065229516854872, 13.73189618352154, 14.398562850188206], "br": [9.319980745399018, 9.969435825750406, 10.51626312332025, 11.224094917715023, 11.98417740082602, 12.633952681552827, 13.233937737233926, 13.864341003591873, 14.652985913606493, 15.235031363041333, 15.800488295223227], "naive_bids": [13.0, 9.2, 6.4], "eq_bids": [11.398562850188206, 7.598562850188205, 4.7985628501882065]}, "3": {"se": 10.0, "sq": 0.5, "w": 0.2857142857142857, "delta": 0.7210598731784226, "prem": 2.5, "base": {"platform_rpm": 178.9590332343294, "advertiser_surplus": 116.39618405266678, "welfare": 295.3552172869962, "first_best_welfare": 333.32846987531894, "allocation_efficiency_pct": 48.59, "fill_rate_pct": 100.0, "deadweight_loss_pct": 11.39214199210964, "winners_curse_rate_pct": 9.8375, "mean_overpayment": 3.190809210756028, "avg_price_per_click": 5.965301107810981}, "sh": {"platform_rpm": 119.4362613138821, "advertiser_surplus": 185.64042447685816, "welfare": 305.07668579074027, "first_best_welfare": 333.32846987531894, "allocation_efficiency_pct": 55.7025, "fill_rate_pct": 100.0, "deadweight_loss_pct": 8.475658888407045, "winners_curse_rate_pct": 0.375, "mean_overpayment": 0.07200954706119253, "avg_price_per_click": 3.9812087104627367}, "opt": {"platform_rpm": 229.26248748711464, "advertiser_surplus": 104.06513119167063, "welfare": 333.3276186787853, "first_best_welfare": 333.32846987531894, "allocation_efficiency_pct": 99.99249999999999, "fill_rate_pct": 100.0, "deadweight_loss_pct": 0.00025536268593029376, "winners_curse_rate_pct": 0.0025, "mean_overpayment": 0.0007238224550752944, "avg_price_per_click": 7.642082916237155}, "dstar": 1.0, "eqlam": 0.035635001879283534, "gain": 9.166107188570368, "xs": [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0], "naive": [10.857142857142858, 11.142857142857142, 11.428571428571429, 11.714285714285715, 12.0, 12.285714285714285, 12.571428571428571, 12.857142857142858, 13.142857142857142, 13.428571428571429, 13.714285714285714], "cf": [7.636082983964435, 7.92179726967872, 8.207511555393006, 8.493225841107293, 8.778940126821578, 9.064654412535862, 9.350368698250149, 9.636082983964435, 9.92179726967872, 10.207511555393006, 10.493225841107291], "br": [10.513080669303527, 11.083128435142314, 11.325880590865392, 11.46069324210728, 11.798780488415396, 12.107201929077597, 12.439992590547504, 12.56908667159302, 13.040229322501018, 13.398821967083698, 13.580059216421716], "naive_bids": [12.857142857142858, 9.057142857142857, 6.457142857142857], "eq_bids": [9.636082983964435, 5.836082983964435, 3.236082983964435]}};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const eur=(x,d=2)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})+' €';
+// <slider-code>
+function erf(x){const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y}
+function zq(p){let lo=-8,hi=8;for(let i=0;i<80;i++){const m=(lo+hi)/2;(0.5*(1+erf(m/Math.SQRT2))<p)?lo=m:hi=m}return(lo+hi)/2}
+function shade(N,se,sq){const w=4/(4+se);return{d:w*Math.sqrt(4+se)*zq(N/(N+1)),p:5*sq}}
+// </slider-code>
+let cur=3;
+function layout(t,extra){return Object.assign({title:{text:t,font:{size:14}},paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{family:'Times New Roman, Times, serif',size:14,color:css('--fg')},margin:{t:44,l:56,r:14,b:48},legend:{orientation:'h',y:-0.22},xaxis:{gridcolor:css('--line')},yaxis:{gridcolor:css('--line')}},extra||{})}
+const cfg={displayModeBar:false,responsive:true};
+// <slider-code>
+function chart1(){
+ const N=+N_.value,S=+S_.value,T=+T_.value,u=shade(N,S,T);
+ const names=['Case 1','Case 2','Case 3','Your setting'];
+ const rows=[1,2,3].map(c=>({d:D[c].delta,p:D[c].prem})).concat([u]);
+ const tot=rows.map(r=>r.d+r.p);
+ Plotly.react('c1',[{x:names,y:rows.map(r=>r.d),type:'bar',name:"Winner's curse discount",marker:{color:css('--base')},hovertemplate:'%{y:.3f} €'},
+  {x:names,y:rows.map(r=>r.p),type:'bar',name:'Quality Score premium',marker:{color:css('--opt')},hovertemplate:'%{y:.3f} €'}],
+  layout('Bid shading per click (€)',{barmode:'stack',yaxis:{title:'Shading (€)',gridcolor:css('--line')},
+  annotations:tot.map((t,i)=>({x:names[i],y:t,text:eur(t,3),showarrow:false,yshift:12,font:{size:11}}))}),cfg);
+}
+// </slider-code>
+function kpis(){
+ const c=D[cur],b=c.base,o=c.sh,k=(l,v,s,d)=>`<div class="card kpi"><small>${l}</small><b>${v}</b><span class="d">${d}</span><br><small>${s}</small></div>`;
+ const ov=b.mean_overpayment>0?100*(b.mean_overpayment-o.mean_overpayment)/b.mean_overpayment:0;
+ document.getElementById('kpis').innerHTML=
+  k('Overpayment reduction',b.mean_overpayment>0.01?ov.toFixed(1)+'%':'none to remove','naïve '+eur(b.mean_overpayment)+' → '+eur(o.mean_overpayment),'per 1,000 impressions')+
+  k("Winner's curse rate",o.winners_curse_rate_pct.toFixed(1)+'%','naïve '+b.winners_curse_rate_pct.toFixed(1)+'% of sales','share of wins above true value')+
+  k('Advertiser surplus',eur(o.advertiser_surplus,1),'naïve '+eur(b.advertiser_surplus,1),(o.advertiser_surplus>=b.advertiser_surplus?'+':'')+eur(o.advertiser_surplus-b.advertiser_surplus,1))+
+  k('Deadweight loss',o.deadweight_loss_pct.toFixed(2)+'%','naïve '+b.deadweight_loss_pct.toFixed(2)+'% · efficiency '+o.allocation_efficiency_pct.toFixed(1)+'%','allocation efficiency vs '+b.allocation_efficiency_pct.toFixed(1)+'%');
+}
+function rest(){
+ const c=D[cur],b=c.base,o=c.opt,dw=x=>x.first_best_welfare-x.welfare,cats=['Platform RPM','Advertiser surplus','Deadweight loss'];
+ const sh=c.sh,tr=(x,n,col)=>({x:cats,y:[x.platform_rpm,x.advertiser_surplus,dw(x)],type:'bar',name:n,marker:{color:col},hovertemplate:'%{y:.1f} €'});
+ Plotly.react('c2',[tr(b,'Naïve bidding',css('--base')),tr(sh,'Hybrid-GSP shading',css('--opt')),tr(o,'Shading + full disclosure',css('--acc'))],
+  layout('Case '+cur+': € per 1,000 impressions',{barmode:'group',yaxis:{title:'€ per 1,000 impressions',gridcolor:css('--line')}}),cfg);
+ Plotly.react('c3',[{x:c.xs,y:c.naive,name:'Naïve bid',line:{color:css('--base'),dash:'dot'}},{x:c.xs,y:c.cf,name:'Closed-form shaded bid',line:{color:css('--opt')}},
+  {x:c.xs,y:c.br,name:'Best response (numerical)',line:{color:css('--acc')}}].map(t=>Object.assign(t,{mode:'lines',hovertemplate:'%{y:.2f} €'})),
+  layout('Bid vs signal (private value 8 €, λ = '+c.w.toFixed(3)+')',{xaxis:{title:'Signal xᵢ (€)',gridcolor:css('--line')},yaxis:{title:'Bid per click (€)',gridcolor:css('--line')}}),cfg);
+ document.getElementById('c4').innerHTML=`<b>Strategic stability · Case ${cur}</b><p style="margin:6px 0">If every bidder follows the thesis shading (shading multiplier κ = 1), a single bidder can still raise its expected surplus by <b>${eur(c.gain)}</b> per 1,000 impressions by deviating.</p><p style="margin:0">Numerical best-response multiplier: <b>κ* = ${c.eqlam.toFixed(3)}</b> versus 1.000 for the model strategy. Shading is collectively valuable but individually unstable.</p>`;
+ const e=D[3],r=10-e.eq_bids[1],n=10-e.naive_bids[1];
+ document.getElementById('stress').innerHTML=`<b>Case 3 stress test (true common value θ = 2 instead of 4)</b><p style="margin:6px 0 0">The winner earns <b>${eur(r,3)}</b> under rational shading (value 8 + 2 = 10 € minus the rival's shaded bid ${eur(e.eq_bids[1],3)}), but only <b>${eur(n,3)}</b> under naïve bidding (rival bid ${eur(e.naive_bids[1],3)}). Naïve bidders would be exposed to losses in tougher markets.</p>`;
+}
+function setCase(c){cur=c;document.querySelectorAll('#presets button').forEach(x=>x.classList.toggle('on',+x.dataset.c===c));
+ if(c){N_.value=3;S_.value=D[c].se;T_.value=D[c].sq;sync()}kpis();rest()}
+// <slider-code>
+const N_=document.getElementById('N'),S_=document.getElementById('S'),T_=document.getElementById('T');
+function sync(){vN.textContent=N_.value;vS.textContent=S_.value;vT.textContent=T_.value;chart1()}
+[N_,S_,T_].forEach(el=>el.addEventListener('input',sync));
+// </slider-code>
+const lab={1:'Case 1 · Full information',2:'Case 2 · Limited information (realistic B2B)',3:'Case 3 · Black box'};
+document.getElementById('presets').innerHTML=[1,2,3].map(c=>`<button data-c="${c}">${lab[c]} (σ²=${D[c].se}, τ²=${D[c].sq}, λ=${D[c].w.toFixed(3)})</button>`).join('');
+document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>setCase(+b.dataset.c));
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{chart1();rest()});
+setCase(2);
+</script></body></html>
